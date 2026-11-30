@@ -274,11 +274,15 @@ class _TestSocketServer(_TestSocketBase):
 
 
 class _MessageWrapper():
+    _last_id = 0
+
     def __init__(self, type: int, data: str = None, id: int = None):
         if (id):
             self.id = id
         else:
-            self.id = int(time.time() * 1000)
+            # 同毫秒内可能发送多条消息，id 必须唯一，否则响应会串台
+            self.id = max(int(time.time() * 1000), _MessageWrapper._last_id + 1)
+            _MessageWrapper._last_id = self.id
         self.type = type
         self.data = data
 

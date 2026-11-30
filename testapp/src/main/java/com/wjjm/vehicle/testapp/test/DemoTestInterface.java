@@ -11,4 +11,20 @@ public interface DemoTestInterface {
     int onTest4(int a);
 
     String onTest5();
+
+    boolean onTest6();
+
+    double onTest7();
+
+    long onTest8();
+
+    float onTest9();
+
+    byte onTest10();
+
+    short onTest11();
+
+    char onTest12();
+
+    DemoTestClass onTest13();
 }

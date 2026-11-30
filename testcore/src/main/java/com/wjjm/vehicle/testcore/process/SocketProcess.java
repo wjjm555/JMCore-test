@@ -49,6 +49,12 @@ public class SocketProcess extends Process<InputStream, Optional<Void>, Socket, 
     }
 
     @Override
+    protected void onException(Throwable throwable) {
+        LogManager.w("SocketProcess onException:" + throwable);
+        if (throwable != null) throwable.printStackTrace();
+    }
+
+    @Override
     protected void onInput(InputStream inputStream) {
         try {
             String context;

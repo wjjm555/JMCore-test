@@ -27,6 +27,12 @@ public class ProcessMessageProcess extends LockSupportProcess<String, MessageWra
         LogManager.w("ProcessMessageProcess onStop");
     }
 
+    @Override
+    protected void onException(Throwable throwable) {
+        LogManager.w("ProcessMessageProcess onException:" + throwable);
+        if (throwable != null) throwable.printStackTrace();
+    }
+
 
     @Override
     protected void onInput(String context) {

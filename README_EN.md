@@ -174,6 +174,9 @@ When a method parameter is an interface (e.g. `void test8(DemoInterface listener
 values for the interface methods. When a method without a pre-supplied return value is invoked, the Android
 side sends a `CALLBACK` message and the client must reply with `CALLBACK_RETURN` (the Android side blocks while waiting).
 
+The `java.util` interfaces `List` / `Map` / `Set` / `Collection` are data interfaces: they are deserialized
+by Gson as ordinary objects and do not take part in the callback mechanism above.
+
 ### Typical flow
 
 ```

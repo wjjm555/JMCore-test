@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Proxy;
@@ -36,10 +37,13 @@ import java.math.BigInteger;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
@@ -272,8 +276,7 @@ public class TestImp extends Test {
 
             }
         } catch (Exception e) {
-            e.printStackTrace();
-            return new TestResponse.Error(e.getMessage());
+            return errorResponse(e);
         }
 
         return new TestResponse.Unknown();
@@ -342,8 +345,7 @@ public class TestImp extends Test {
 
             }
         } catch (Exception e) {
-            e.printStackTrace();
-            return new TestResponse.Error(e.getMessage());
+            return errorResponse(e);
         }
 
         return new TestResponse.Unknown();
@@ -415,6 +417,10 @@ public class TestImp extends Test {
     }
 
     private ParamWrapper[] getParamWrappers(Parameter[] parameters) {
+        return getParamWrappers(parameters, new HashSet<>());
+    }
+
+    private ParamWrapper[] getParamWrappers(Parameter[] parameters, Set<Class<?>> interfacePath) {
         ParamWrapper[] paramWrappers = new ParamWrapper[parameters.length];
         for (int i = 0; i < parameters.length; ++i) {
             Parameter parameter = parameters[i];
@@ -425,22 +431,30 @@ public class TestImp extends Test {
                 comment = parameterTestAble.comment();
                 unableDeliver = parameterTestAble.unableDeliver();
             }
-            paramWrappers[i] = new ParamWrapper(parameter.getName(), parameter.getType().getName(), comment, parameter.getType().isInterface(), unableDeliver);
+            Class<?> paramClass = parameter.getType();
+            // List/Map 等数据接口按 Gson 反序列化处理，不作为回调接口生成代理
+            boolean interfaceParam = paramClass.isInterface() && !isDataInterface(paramClass);
+            paramWrappers[i] = new ParamWrapper(parameter.getName(), paramClass.getName(), comment, interfaceParam, unableDeliver);
 
-            if (parameter.getType().isInterface()) {
-                Method[] methods = parameter.getType().getMethods();
-                List<MethodWrapper> interfaceMethodWrappers = new ArrayList<>();
+            // 接口参数递归描述其方法；addAll(Collection)/putAll(Map) 等自引用层级由路径集合打破，避免无限递归
+            if (interfaceParam && interfacePath.add(paramClass)) {
+                try {
+                    Method[] methods = paramClass.getMethods();
+                    List<MethodWrapper> interfaceMethodWrappers = new ArrayList<>();
 
-                for (Method method : methods) {
-                    // Object 声明的方法不参与回调协议
-                    if (Object.class.equals(method.getDeclaringClass())) continue;
+                    for (Method method : methods) {
+                        // Object 声明的方法不参与回调协议
+                        if (Object.class.equals(method.getDeclaringClass())) continue;
 
-                    TestAble testAble = method.getAnnotation(TestAble.class);
-                    MethodWrapper methodWrapper = new MethodWrapper("", method.getName(), testAble == null ? "" : testAble.comment(), method.getReturnType().getName(), testAble != null && testAble.unableDeliver());
-                    methodWrapper.setParamWrappers(getParamWrappers(method.getParameters()));
-                    interfaceMethodWrappers.add(methodWrapper);
+                        TestAble testAble = method.getAnnotation(TestAble.class);
+                        MethodWrapper methodWrapper = new MethodWrapper("", method.getName(), testAble == null ? "" : testAble.comment(), method.getReturnType().getName(), testAble != null && testAble.unableDeliver());
+                        methodWrapper.setParamWrappers(getParamWrappers(method.getParameters(), interfacePath));
+                        interfaceMethodWrappers.add(methodWrapper);
+                    }
+                    paramWrappers[i].setInterfaceMethods(interfaceMethodWrappers.toArray(new MethodWrapper[0]));
+                } finally {
+                    interfacePath.remove(paramClass);
                 }
-                paramWrappers[i].setInterfaceMethods(interfaceMethodWrappers.toArray(new MethodWrapper[0]));
             }
 
         }
@@ -486,16 +500,13 @@ public class TestImp extends Test {
                                 objects[i] = unableDeliverObjectMap.get(paramJson);
                             }
                         } else {
-                            if (paramClass.isInterface()) {
+                            if (paramClass.isInterface() && !isDataInterface(paramClass)) {
                                 objects[i] = generateInterfaceObject(requestId, methodId, paramClass, paramJson);
                             } else {
                                 if (isAlreadyKnowUnableDeliverContext(paramClass)) {
                                     objects[i] = getContext();
                                 } else {
-                                    if (String.class.equals(paramClass))
-                                        objects[i] = paramJson;
-                                    else
-                                        objects[i] = gson.fromJson(paramJson, paramClass);
+                                    objects[i] = gson.fromJson(paramJson, paramClass);
                                 }
                             }
 
@@ -541,60 +552,26 @@ public class TestImp extends Test {
                 Object returnValue = null;
                 if (returnJson != null) {
                     returnExist = true;
-                    if (String.class.equals(returnType))
-                        returnValue = returnJson;
-                    else
-                        returnValue = gson.fromJson(returnJson, returnType);
+                    returnValue = gson.fromJson(returnJson, returnType);
                 }
+                // 未预置返回值的方法用类型匹配的零值兜底，保证 stub 始终可生成
                 Implementation implementation;
-                if (int.class.equals(childMethod.getReturnType())) {
-                    if (returnValue instanceof Integer) {
-                        implementation = FixedValue.value(returnValue);
-                    } else {
-                        implementation = FixedValue.value(0);
-                    }
-                } else if (byte.class.equals(childMethod.getReturnType())) {
-                    if (returnValue instanceof Byte) {
-                        implementation = FixedValue.value(returnValue);
-                    } else {
-                        implementation = FixedValue.value(0);
-                    }
-                } else if (short.class.equals(childMethod.getReturnType())) {
-                    if (returnValue instanceof Short) {
-                        implementation = FixedValue.value(returnValue);
-                    } else {
-                        implementation = FixedValue.value(0);
-                    }
-                } else if (long.class.equals(childMethod.getReturnType())) {
-                    if (returnValue instanceof Long) {
-                        implementation = FixedValue.value(returnValue);
-                    } else {
-                        implementation = FixedValue.value(0);
-                    }
-                } else if (float.class.equals(childMethod.getReturnType())) {
-                    if (returnValue instanceof Float) {
-                        implementation = FixedValue.value(returnValue);
-                    } else {
-                        implementation = FixedValue.value(0);
-                    }
-                } else if (double.class.equals(childMethod.getReturnType())) {
-                    if (returnValue instanceof Double) {
-                        implementation = FixedValue.value(returnValue);
-                    } else {
-                        implementation = FixedValue.value(0);
-                    }
-                } else if (char.class.equals(childMethod.getReturnType())) {
-                    if (returnValue instanceof Character) {
-                        implementation = FixedValue.value(((Character) returnValue).charValue());
-                    } else {
-                        implementation = FixedValue.value(Character.valueOf('\u0000').charValue());
-                    }
-                } else if (boolean.class.equals(childMethod.getReturnType())) {
-                    if (returnValue instanceof Boolean) {
-                        implementation = FixedValue.value(((Boolean) returnValue).booleanValue());
-                    } else {
-                        implementation = FixedValue.value(false);
-                    }
+                if (boolean.class.equals(returnType)) {
+                    implementation = FixedValue.value(returnValue instanceof Boolean && (Boolean) returnValue);
+                } else if (byte.class.equals(returnType)) {
+                    implementation = FixedValue.value(returnValue instanceof Byte ? ((Byte) returnValue).byteValue() : (byte) 0);
+                } else if (short.class.equals(returnType)) {
+                    implementation = FixedValue.value(returnValue instanceof Short ? ((Short) returnValue).shortValue() : (short) 0);
+                } else if (char.class.equals(returnType)) {
+                    implementation = FixedValue.value(returnValue instanceof Character ? ((Character) returnValue).charValue() : '\u0000');
+                } else if (int.class.equals(returnType)) {
+                    implementation = FixedValue.value(returnValue instanceof Integer ? ((Integer) returnValue).intValue() : 0);
+                } else if (long.class.equals(returnType)) {
+                    implementation = FixedValue.value(returnValue instanceof Long ? ((Long) returnValue).longValue() : 0L);
+                } else if (float.class.equals(returnType)) {
+                    implementation = FixedValue.value(returnValue instanceof Float ? ((Float) returnValue).floatValue() : 0F);
+                } else if (double.class.equals(returnType)) {
+                    implementation = FixedValue.value(returnValue instanceof Double ? ((Double) returnValue).doubleValue() : 0D);
                 } else {
                     implementation = returnValue == null ? FixedValue.nullValue() : FixedValue.value(returnValue);
                 }
@@ -624,6 +601,10 @@ public class TestImp extends Test {
 
     private boolean isAlreadyKnowUnableDeliverContext(Class<?> clazz) {
         return Context.class.isAssignableFrom(clazz);
+    }
+
+    private boolean isDataInterface(Class<?> clazz) {
+        return List.class.equals(clazz) || Map.class.equals(clazz) || Set.class.equals(clazz) || Collection.class.equals(clazz);
     }
 
     private final AtomicLong callbackIndex = new AtomicLong();
@@ -666,14 +647,20 @@ public class TestImp extends Test {
                 Log.w(TAG, "waiting for client callback return, callbackId:" + callbackId);
                 LockSupport.park();
                 String returnString = returnValueMap.remove(callbackId);
-                if (String.class.equals(method.getReturnType())) {
-                    return returnString;
-                }
                 return gson.fromJson(returnString, method.getReturnType());
             }
 
             return method.invoke(target, args);
         }
+    }
+
+    private TestResponse errorResponse(Exception e) {
+        e.printStackTrace();
+        Throwable cause = e;
+        while (cause instanceof InvocationTargetException && cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        return new TestResponse.Error(cause.getMessage() != null ? cause.getMessage() : cause.toString());
     }
 
     private String generateParamsString(Class<?>[] params) {

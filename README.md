@@ -172,6 +172,9 @@ TestResponse       = { "code": 0, "msg": "Success", "data": ... }
 时传入 `{"方法名": "返回值JSON", ...}` 指定接口方法的即时返回值；未指定的方法被调用时，Android 端会
 发送 `CALLBACK` 消息，客户端须以 `CALLBACK_RETURN` 回传返回值（Android 端会阻塞等待）。
 
+`java.util` 的 `List` / `Map` / `Set` / `Collection` 属于数据接口，按普通对象由 Gson 反序列化，
+不参与上述回调机制。
+
 ### 典型流程
 
 ```
