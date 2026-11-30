@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 
 import dalvik.system.DexFile;
@@ -69,7 +70,7 @@ public class TestImp extends Test {
 
     private final Gson gson = new Gson();
 
-    private final AndroidClassLoadingStrategy loadingStrategy = new AndroidClassLoadingStrategy.Wrapping(getContext().getCacheDir());
+    private AndroidClassLoadingStrategy loadingStrategy;
 
     private final MainThreadExecutorService mainThreadExecutorService = new MainThreadExecutorService();
 
@@ -220,7 +221,7 @@ public class TestImp extends Test {
 
         Log.w(TAG, "initClass:" + methodClassAssociationMap.size());
 
-        if (!classMap.containsKey(classId)) {
+        if (TextUtils.isEmpty(classId) || !classMap.containsKey(classId)) {
             return new TestResponse.NotExist();
         }
         if (classObjectMap.containsKey(classId)) {
@@ -430,11 +431,11 @@ public class TestImp extends Test {
                 MethodWrapper[] methodWrappers = new MethodWrapper[methods.length];
 
                 for (int j = 0; j < methods.length; j++) {
-                    Method method = methods[i];
+                    Method method = methods[j];
                     TestAble rTestAble = method.getAnnotation(TestAble.class);
                     MethodWrapper methodWrapper = new MethodWrapper("", method.getName(), rTestAble == null ? "" : rTestAble.comment(), method.getReturnType().getName(), rTestAble != null && rTestAble.unableDeliver());
                     methodWrapper.setParamWrappers(getParamWrappers(method.getParameters()));
-                    methodWrappers[i] = methodWrapper;
+                    methodWrappers[j] = methodWrapper;
                 }
                 paramWrappers[i].setInterfaceMethods(methodWrappers);
             }
@@ -596,11 +597,18 @@ public class TestImp extends Test {
             methodReturnMap.put(childMethod.getName(), returnExist);
         }
 
-        Object interfaceObject = builder.make().load(paramClass.getClassLoader(), loadingStrategy).getLoaded().newInstance();
+        Object interfaceObject = builder.make().load(paramClass.getClassLoader(), getLoadingStrategy()).getLoaded().newInstance();
         MyInvocationHandler handler = new MyInvocationHandler(requestId, methodId, interfaceObject, methodReturnMap);
 
         return Proxy.newProxyInstance(paramClass.getClassLoader(), new Class[]{paramClass}, handler);
 
+    }
+
+    private AndroidClassLoadingStrategy getLoadingStrategy() {
+        if (loadingStrategy == null) {
+            loadingStrategy = new AndroidClassLoadingStrategy.Wrapping(getContext().getCacheDir());
+        }
+        return loadingStrategy;
     }
 
     private boolean isAlreadyKnowUnableDeliver(Class<?> clazz) {
@@ -611,6 +619,8 @@ public class TestImp extends Test {
     private boolean isAlreadyKnowUnableDeliverContext(Class<?> clazz) {
         return Context.class.isAssignableFrom(clazz);
     }
+
+    private final AtomicLong callbackIndex = new AtomicLong();
 
     private class MyInvocationHandler implements InvocationHandler {
         private final Object target;
@@ -633,7 +643,7 @@ public class TestImp extends Test {
 
             if (methodReturnMap.containsKey(method.getName())) {
                 Log.w(TAG, "MyInvocationHandler containsKey");
-                String callbackId = generateId(decrypt(methodId), method.getName());
+                String callbackId = generateId(decrypt(methodId), method.getName(), String.valueOf(callbackIndex.incrementAndGet()));
 
                 for (TestCallBack rTestCallBack : getTestCallBacks())
                     if (rTestCallBack != null)

@@ -15,6 +15,9 @@ public final class FrameCodec {
     /** 长度前缀的字节数 */
     public static final int LENGTH_FIELD_SIZE = 4;
 
+    /** 单帧内容的最大字节数，防止按不可信长度前缀分配内存 */
+    public static final int MAX_FRAME_LENGTH = 16 * 1024 * 1024;
+
     private FrameCodec() {
     }
 
@@ -48,7 +51,12 @@ public final class FrameCodec {
         }
         readFully(inputStream, lenBuffer, read);
 
-        byte[] buffer = new byte[readInt(lenBuffer, 0)];
+        int length = readInt(lenBuffer, 0);
+        if (length < 0 || length > MAX_FRAME_LENGTH) {
+            throw new IOException("Illegal frame length: " + length);
+        }
+
+        byte[] buffer = new byte[length];
         readFully(inputStream, buffer, 0);
         return new String(buffer, StandardCharsets.UTF_8);
     }

@@ -73,14 +73,19 @@ public class SocketProcess extends Process<InputStream, Optional<Void>, Socket, 
         write(messageWrapper);
     }
 
+    private final Object writeLock = new Object();
+
     private void write(MessageWrapper messageWrapper) {
         if (socket != null && getPContext() != null) {
-            try {
-                String data = getPContext().getGson().toJson(messageWrapper);
-                FrameCodec.writeFrame(socket.getOutputStream(), data);
-            } catch (IOException e) {
-                e.printStackTrace();
-                finish();
+            // onInput 响应线程与 onBack 回调线程可能并发写帧，必须串行化避免帧字节交错
+            synchronized (writeLock) {
+                try {
+                    String data = getPContext().getGson().toJson(messageWrapper);
+                    FrameCodec.writeFrame(socket.getOutputStream(), data);
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    finish();
+                }
             }
         }
     }

@@ -102,6 +102,16 @@ public class FrameCodecTest {
         FrameCodec.readFrame(new ByteArrayInputStream(new byte[]{0, 0, 0, 100, 1, 2, 3}));
     }
 
+    @Test(expected = IOException.class)
+    public void testReadFrameLengthOverLimit() throws IOException {
+        FrameCodec.readFrame(new ByteArrayInputStream(FrameCodec.intToBytes(FrameCodec.MAX_FRAME_LENGTH + 1)));
+    }
+
+    @Test(expected = IOException.class)
+    public void testReadFrameNegativeLength() throws IOException {
+        FrameCodec.readFrame(new ByteArrayInputStream(new byte[]{(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, (byte) 0xFF}));
+    }
+
     @Test
     public void testWriteFrameOutput() throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();

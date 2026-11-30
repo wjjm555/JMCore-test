@@ -31,8 +31,23 @@ public class ProcessMessageProcess extends LockSupportProcess<String, MessageWra
     @Override
     protected void onInput(String context) {
 
-        MessageWrapper request = getPContext().getGson().fromJson(context, MessageWrapper.class);
-        MessageChildWrapper requestData = getPContext().getGson().fromJson(request.getData(), MessageChildWrapper.class);
+        MessageWrapper request = null;
+        MessageChildWrapper requestData = null;
+        try {
+            request = getPContext().getGson().fromJson(context, MessageWrapper.class);
+            if (request != null) {
+                requestData = getPContext().getGson().fromJson(request.getData(), MessageChildWrapper.class);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        if (request == null) {
+            MessageWrapper errorMessageWrapper = new MessageWrapper(0, MessageType.GET_ALL_CLASS);
+            errorMessageWrapper.setData(getPContext().getGson().toJson(new TestResponse.ParamError()));
+            output(errorMessageWrapper);
+            return;
+        }
 
         switch (request.getType()) {
             case MessageType.GET_ALL_CLASS:

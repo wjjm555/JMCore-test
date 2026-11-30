@@ -127,7 +127,7 @@ Clients in any language can talk to the Android RTest framework by implementing 
 
 ### Wire format
 
-Each frame = **4-byte big-endian length prefix + UTF-8 encoded JSON content**.
+Each frame = **4-byte big-endian length prefix + UTF-8 encoded JSON content**. Frame payloads over 16 MB are rejected by the server.
 
 ### Message structure
 
