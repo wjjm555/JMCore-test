@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">RTest</string>
+
+    <string name="start_connect">连接</string>
+    <string name="stop_connect">断开</string>
+
+    <string name="current_ip">目标地址</string>
+    <string name="current_port">目标端口</string>
+
+    <string name="as_service">作为服务端</string>
+    <string name="as_client">作为客户端</string>
+</resources>
