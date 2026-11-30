@@ -7,17 +7,17 @@ import com.wjjm.vehicle.testcore.TestImp;
 
 public class TestContext extends PContext {
 
-    private final Test rTest;
+    private final Test test;
 
     private final Gson gson;
 
     public TestContext() {
         this.gson = new Gson();
-        this.rTest = new TestImp();
+        this.test = new TestImp();
     }
 
     public Test getTest() {
-        return rTest;
+        return test;
     }
 
     public Gson getGson() {

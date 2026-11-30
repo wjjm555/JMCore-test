@@ -6,7 +6,7 @@ package com.wjjm.vehicle.testprotocol;
  * GET_ALL_CLASS / GET_CLASS_METHOD / GET_CLASS_CONSTRUCTOR 为查询类消息，
  * EXECUTE_INIT / EXECUTE_METHOD 为执行类消息，
  * CALLBACK 由 Android 端主动发往客户端（接口回调），CALLBACK_RETURN 由客户端回传回调返回值。
- * 任何语言的客户端按此协议实现即可与 Android 端 RTest 框架通讯。
+ * 任何语言的客户端按此协议实现即可与 Android 端 Test 框架通讯。
  */
 public final class MessageType {
 

@@ -30,7 +30,7 @@ public class TestManager implements TestInterface {
 
     private final Actuator actuator;
 
-    private final TestContext rTestContext;
+    private final TestContext testContext;
 
     private final Set<TestConnectListener> connectListeners = new CopyOnWriteArraySet<>();
 
@@ -39,8 +39,8 @@ public class TestManager implements TestInterface {
 
     public TestManager(Context context) {
         actuator = new Actuator.Builder().create();
-        rTestContext = new TestContext();
-        actuator.execute(AnalysisAllClassProcess.class, context.getPackageCodePath(), rTestContext, null);
+        testContext = new TestContext();
+        actuator.execute(AnalysisAllClassProcess.class, context.getPackageCodePath(), testContext, null);
     }
 
     @Override
@@ -108,7 +108,7 @@ public class TestManager implements TestInterface {
                 for (TestConnectListener listener : connectListeners)
                     if (listener != null) listener.onServiceStateChange(true);
 
-                Future<?> future = actuator.submit(SocketProcess.class, socket, rTestContext);
+                Future<?> future = actuator.submit(SocketProcess.class, socket, testContext);
                 future.get();
             } catch (Exception e) {
                 e.printStackTrace();
@@ -139,8 +139,8 @@ public class TestManager implements TestInterface {
                     if (actuator.isSingleProcessRunning(SocketProcess.class)) {
                         try {
                             MessageWrapper busyMessageWrapper = new MessageWrapper(System.currentTimeMillis(), MessageType.GET_ALL_CLASS);
-                            busyMessageWrapper.setData(rTestContext.getGson().toJson(new TestResponse.Existed()));
-                            FrameCodec.writeFrame(client.getOutputStream(), rTestContext.getGson().toJson(busyMessageWrapper));
+                            busyMessageWrapper.setData(testContext.getGson().toJson(new TestResponse.Existed()));
+                            FrameCodec.writeFrame(client.getOutputStream(), testContext.getGson().toJson(busyMessageWrapper));
                         } catch (Exception e) {
                             e.printStackTrace();
                         } finally {
@@ -152,7 +152,7 @@ public class TestManager implements TestInterface {
                         }
                         continue;
                     }
-                    actuator.execute(SocketProcess.class, client, rTestContext, null);
+                    actuator.execute(SocketProcess.class, client, testContext, null);
                 }
 
             } catch (Throwable t) {

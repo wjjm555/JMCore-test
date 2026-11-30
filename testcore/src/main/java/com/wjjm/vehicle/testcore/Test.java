@@ -37,18 +37,18 @@ public abstract class Test {
 
     public abstract TestResponse invokeCallReturn(String methodId, String paramsJson);
 
-    private final Set<TestCallBack> rTestCallBacks = new CopyOnWriteArraySet<>();
+    private final Set<TestCallBack> testCallBacks = new CopyOnWriteArraySet<>();
 
     public final void addTestCallBack(TestCallBack socketOutPutInterface) {
-        rTestCallBacks.add(socketOutPutInterface);
+        testCallBacks.add(socketOutPutInterface);
     }
 
     public final void removeTestCallBack(TestCallBack socketOutPutInterface) {
-        rTestCallBacks.remove(socketOutPutInterface);
+        testCallBacks.remove(socketOutPutInterface);
     }
 
     public Set<TestCallBack> getTestCallBacks() {
-        return rTestCallBacks;
+        return testCallBacks;
     }
 
     protected final Context getContext() {

@@ -1,20 +1,20 @@
-import RTest
+import Test
 import sys
 import shlex
 from typing import List, Dict, Any
 
 
-class RTestCallBackImp(RTest.RTestCallBack):
+class TestCallBackImp(Test.TestCallBack):
 
     def __init__(self):
-        self.callbacks: List[RTest.RTestCallBack] = []  # 存储所有回调对象的列表
+        self.callbacks: List[Test.TestCallBack] = []  # 存储所有回调对象的列表
 
-    def add_callback(self, callback: RTest.RTestCallBack):
+    def add_callback(self, callback: Test.TestCallBack):
         """添加回调对象"""
         if callback not in self.callbacks:
             self.callbacks.append(callback)
 
-    def remove_callback(self, callback: RTest.RTestCallBack):
+    def remove_callback(self, callback: Test.TestCallBack):
         """移除回调对象"""
         if callback in self.callbacks:
             self.callbacks.remove(callback)
@@ -111,23 +111,23 @@ class CommandProcessor:
         self.commands = {
             'help': self.show_help,
             'exit': self.exit_app,
-            'connect': self.rtest_connect,
-            'disconnect': self.rtest_disconnect,
-            'class': self.rtest_get_class,
-            'init': self.rtest_get_constructor,
-            'method': self.rtest_get_method,
-            'create': self.rtest_execute_init,
-            'execute': self.rtest_execute_method,
-            'return': self.rtest_execute_return,
-            'into': self.rtest_execute_into
+            'connect': self.test_connect,
+            'disconnect': self.test_disconnect,
+            'class': self.test_get_class,
+            'init': self.test_get_constructor,
+            'method': self.test_get_method,
+            'create': self.test_execute_init,
+            'execute': self.test_execute_method,
+            'return': self.test_execute_return,
+            'into': self.test_execute_into
         }
-        self.rtest = None
-        self.rtest_callback = None
+        self.test = None
+        self.test_callback = None
 
     def connect_callback(self, address, connected):
         print(f"Connect={connected},IP={address}")
         if not connected:
-            self.rtest_disconnect()
+            self.test_disconnect()
 
     def process_command(self, input_str):
         """处理用户输入的命令"""
@@ -161,23 +161,23 @@ class CommandProcessor:
 
     def exit_app(self, args=None):
         """退出程序"""
-        if self.rtest:
-            self.rtest.disconnect()
-        self.rtest = None
-        self.rtest_callback = None
+        if self.test:
+            self.test.disconnect()
+        self.test = None
+        self.test_callback = None
         print("感谢使用，再见！")
         sys.exit(0)
 
-    def rtest_disconnect(self, args=None):
+    def test_disconnect(self, args=None):
         """断连车机"""
-        if self.rtest:
-            self.rtest.disconnect()
-        self.rtest = None
-        self.rtest_callback = None
+        if self.test:
+            self.test.disconnect()
+        self.test = None
+        self.test_callback = None
 
-    def rtest_connect(self, args=None):
+    def test_connect(self, args=None):
         """连接车机 参数：Port (作为服务端) Port IP (作为客户端) """
-        if self.rtest:
+        if self.test:
             print("测试框架已连接")
             return
 
@@ -186,26 +186,26 @@ class CommandProcessor:
             return
 
         if len(args) == 1:
-            self.rtest = RTest.RTestManager(self.connect_callback, int(args[0]))
+            self.test = Test.TestManager(self.connect_callback, int(args[0]))
 
         if len(args) == 2:
-            self.rtest = RTest.RTestManager(self.connect_callback, int(args[0]), args[1])
+            self.test = Test.TestManager(self.connect_callback, int(args[0]), args[1])
 
-        self.rtest_callback = RTestCallBackImp()
-        self.rtest.set_rtest_callback(self.rtest_callback)
-        self.rtest.connect()
+        self.test_callback = TestCallBackImp()
+        self.test.set_test_callback(self.test_callback)
+        self.test.connect()
 
-    def rtest_get_class(self, args=None):
+    def test_get_class(self, args=None):
         """获取所有可测试的类"""
-        if not self.rtest:
+        if not self.test:
             print("测试框架未连接，请调用 connect")
             return
-        messageId = self.rtest.get_all_testable_class()
+        messageId = self.test.get_all_testable_class()
         print(f"获取所有可测试的类 , messageId = {messageId}")
 
-    def rtest_get_constructor(self, args=None):
+    def test_get_constructor(self, args=None):
         """获取指定类的所有初始化方法 参数：classId"""
-        if not self.rtest:
+        if not self.test:
             print("测试框架未连接，请调用 connect")
             return
 
@@ -213,12 +213,12 @@ class CommandProcessor:
             print("用法: init classId")
             return
 
-        messageId = self.rtest.get_testable_constructor_by_class(args[0])
+        messageId = self.test.get_testable_constructor_by_class(args[0])
         print(f"获取指定类的所有初始化方法 , messageId = {messageId}")
 
-    def rtest_get_method(self, args=None):
+    def test_get_method(self, args=None):
         """获取指定类所有的可测试方法 参数：classId"""
-        if not self.rtest:
+        if not self.test:
             print("测试框架未连接，请调用 connect")
             return
 
@@ -226,12 +226,12 @@ class CommandProcessor:
             print("用法: method classId")
             return
 
-        messageId = self.rtest.get_testable_methods_by_class(args[0])
+        messageId = self.test.get_testable_methods_by_class(args[0])
         print(f"获取指定类所有的可测试方法 , messageId = {messageId}")
 
-    def rtest_execute_init(self, args=None):
+    def test_execute_init(self, args=None):
         """执行指定类的初始化方法 参数：constructorId，data[]"""
-        if not self.rtest:
+        if not self.test:
             print("测试框架未连接，请调用 connect")
             return
 
@@ -239,12 +239,12 @@ class CommandProcessor:
             print("用法: create constructorId param1 param2 ...")
             return
 
-        messageId = self.rtest.execute_init(args[0], args[1:])
+        messageId = self.test.execute_init(args[0], args[1:])
         print(f"执行指定类的初始化方法 , messageId = {messageId}")
 
-    def rtest_execute_method(self, args=None):
+    def test_execute_method(self, args=None):
         """执行指定可测试方法 参数：methodId，data[]"""
-        if not self.rtest:
+        if not self.test:
             print("测试框架未连接，请调用 connect")
             return
 
@@ -252,12 +252,12 @@ class CommandProcessor:
             print("用法: execute methodId param1 param2 ...")
             return
 
-        messageId = self.rtest.execute_method(args[0], args[1:])
+        messageId = self.test.execute_method(args[0], args[1:])
         print(f"执行指定可测试方法 , messageId = {messageId}")
 
-    def rtest_execute_return(self, args=None):
+    def test_execute_return(self, args=None):
         """提供指定可回调函数返回值 参数：callbackId，data"""
-        if not self.rtest:
+        if not self.test:
             print("测试框架未连接，请调用 connect")
             return
 
@@ -265,12 +265,12 @@ class CommandProcessor:
             print("用法: return callbackId returnValue")
             return
 
-        messageId = self.rtest.execute_callback_return(args[0], args[1])
+        messageId = self.test.execute_callback_return(args[0], args[1])
         print(f"提供指定可回调函数返回值 , messageId = {messageId}")
 
-    def rtest_execute_into(self, args=None):
+    def test_execute_into(self, args=None):
         """直接使某个类的进入可执行方法状态 参数：sdkname"""
-        if not self.rtest:
+        if not self.test:
             print("测试框架未连接，请调用 connect")
             return
 
@@ -280,7 +280,7 @@ class CommandProcessor:
 
         messageId_g = None
 
-        class AnonymousCallback(RTest.RTestCallBack):
+        class AnonymousCallback(Test.TestCallBack):
 
             def __init__(self1):
                 self1.class_id = None
@@ -291,30 +291,30 @@ class CommandProcessor:
                 for item in classList:
                     if args[0] in item.sdkName:
                         self1.class_id = item.id
-                        messageId_g = self.rtest.get_testable_constructor_by_class(self1.class_id)
+                        messageId_g = self.test.get_testable_constructor_by_class(self1.class_id)
                         success = True
                         break
                 if not success:
-                    self.rtest_callback.remove_callback(anonymous_callback)
+                    self.test_callback.remove_callback(anonymous_callback)
 
             def on_get_class_constructor_success(self1, messageId: str, constructorList: list):
                 # print(f"匿名回调: 收到构造器成功, messageId: {messageId}")
                 success = False
                 for item in constructorList:
                     if len(item.paramWrappers) == 0:
-                        messageId_g = self.rtest.execute_init(item.id)
+                        messageId_g = self.test.execute_init(item.id)
                         success = True
                         break
                 if not success:
-                    self.rtest_callback.remove_callback(anonymous_callback)
+                    self.test_callback.remove_callback(anonymous_callback)
 
             def on_execute_init_success(self1, messageId: str, objectId: str):
                 # print(f"匿名回调: 初始化成功, messageId: {messageId}, 对象ID: {objectId}")
-                messageId_g = self.rtest.get_testable_methods_by_class(self1.class_id)
+                messageId_g = self.test.get_testable_methods_by_class(self1.class_id)
 
             def on_get_class_method_success(self1, messageId: str, methodList: list):
                 # print(f"匿名回调: 收到方法成功, messageId: {messageId}")
-                self.rtest_callback.remove_callback(anonymous_callback)
+                self.test_callback.remove_callback(anonymous_callback)
 
             def on_execute_method_success(self1, messageId: str, returnData: Any):
                 print()
@@ -330,12 +330,12 @@ class CommandProcessor:
 
             def on_message_error(self1, messageId, responseCode, responseMsg):
                 # print(f"匿名回调: 错误, messageId: {messageId}, 代码: {responseCode}, 消息: {responseMsg}")
-                self.rtest_callback.remove_callback(anonymous_callback)
+                self.test_callback.remove_callback(anonymous_callback)
 
         # 创建实例并添加到管理器
         anonymous_callback = AnonymousCallback()
-        self.rtest_callback.add_callback(anonymous_callback)
-        messageId_g = self.rtest.get_all_testable_class()
+        self.test_callback.add_callback(anonymous_callback)
+        messageId_g = self.test.get_all_testable_class()
 
 
 def main():
@@ -349,7 +349,7 @@ def main():
         import readline
         readline.set_auto_history(True)
 
-    print("欢迎使用RTest命令行工具！")
+    print("欢迎使用Test命令行工具！")
     print("输入 'help' 查看可用命令，输入 'exit' 退出程序")
 
     while True:

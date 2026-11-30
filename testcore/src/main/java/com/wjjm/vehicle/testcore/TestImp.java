@@ -22,6 +22,7 @@ import net.bytebuddy.android.AndroidClassLoadingStrategy;
 import net.bytebuddy.dynamic.DynamicType;
 import net.bytebuddy.implementation.FixedValue;
 import net.bytebuddy.implementation.Implementation;
+import net.bytebuddy.implementation.StubMethod;
 import net.bytebuddy.matcher.ElementMatchers;
 
 import java.io.IOException;
@@ -133,13 +134,13 @@ public class TestImp extends Test {
             List<ConstructorWrapper> constructorWrappers = new ArrayList<>();
 
             for (Method method : methods) {
-                TestAble rTestAble = method.getAnnotation(TestAble.class);
-                if (rTestAble != null && rTestAble.initialization()) {
+                TestAble testAble = method.getAnnotation(TestAble.class);
+                if (testAble != null && testAble.initialization()) {
                     String constructorId = generateId(decrypt(classId), method.getName());
                     methodMap.put(constructorId, method);
                     methodClassAssociationMap.put(constructorId, classId);
 
-                    ConstructorWrapper constructorWrapper = new ConstructorWrapper(constructorId, method.getName(), rTestAble.comment());
+                    ConstructorWrapper constructorWrapper = new ConstructorWrapper(constructorId, method.getName(), testAble.comment());
                     constructorWrapper.setParamWrappers(getParamWrappers(method.getParameters()));
                     constructorWrappers.add(constructorWrapper);
                 }
@@ -148,13 +149,13 @@ public class TestImp extends Test {
             Constructor<?>[] constructors = clazz.getDeclaredConstructors();
             for (int i = 0; i < constructors.length; ++i) {
                 Constructor<?> constructor = constructors[i];
-                TestAble rTestAble = constructor.getAnnotation(TestAble.class);
-                if (rTestAble != null && rTestAble.initialization()) {
+                TestAble testAble = constructor.getAnnotation(TestAble.class);
+                if (testAble != null && testAble.initialization()) {
                     String constructorId = generateId(decrypt(classId), constructor.getName(), String.valueOf(i));
                     constructorMap.put(constructorId, constructor);
                     methodClassAssociationMap.put(constructorId, classId);
 
-                    ConstructorWrapper constructorWrapper = new ConstructorWrapper(constructorId, constructor.getName(), rTestAble.comment());
+                    ConstructorWrapper constructorWrapper = new ConstructorWrapper(constructorId, constructor.getName(), testAble.comment());
                     constructorWrapper.setParamWrappers(getParamWrappers(constructor.getParameters()));
                     constructorWrappers.add(constructorWrapper);
                 }
@@ -176,13 +177,13 @@ public class TestImp extends Test {
 
             List<MethodWrapper> methodWrapperList = new ArrayList<>();
             for (Method method : methods) {
-                TestAble rTestAble = method.getAnnotation(TestAble.class);
-                if ((allMethodTestAble && rTestAble == null) || (rTestAble != null && !rTestAble.initialization())) {
+                TestAble testAble = method.getAnnotation(TestAble.class);
+                if ((allMethodTestAble && testAble == null) || (testAble != null && !testAble.initialization())) {
                     String methodId = generateId(decrypt(classId), method.getName(), generateParamsString(method.getParameterTypes()));
                     methodMap.put(methodId, method);
                     methodClassAssociationMap.put(methodId, classId);
 
-                    MethodWrapper methodWrapper = new MethodWrapper(methodId, method.getName(), rTestAble == null ? "" : rTestAble.comment(), method.getReturnType().getName(), rTestAble != null && rTestAble.unableDeliver());
+                    MethodWrapper methodWrapper = new MethodWrapper(methodId, method.getName(), testAble == null ? "" : testAble.comment(), method.getReturnType().getName(), testAble != null && testAble.unableDeliver());
                     methodWrapper.setParamWrappers(getParamWrappers(method.getParameters()));
                     methodWrapperList.add(methodWrapper);
                 }
@@ -310,14 +311,14 @@ public class TestImp extends Test {
 
         try {
             if (object != null && method != null) {
-                TestAble rTestAble = method.getAnnotation(TestAble.class);
+                TestAble testAble = method.getAnnotation(TestAble.class);
 
                 method.setAccessible(true);
                 Object[] params = generateObjectsByParamWrappers(requestId, methodId, method.getParameters(), paramsString);
 
                 Object returnObject;
 
-                if (rTestAble != null && rTestAble.mainThread()) {
+                if (testAble != null && testAble.mainThread()) {
                     Future<Object> future = mainThreadExecutorService.submit(() -> method.invoke(object, params));
                     returnObject = future.get();
                 } else {
@@ -326,7 +327,7 @@ public class TestImp extends Test {
 
                 String objectId = generateId(decrypt(methodId), String.valueOf(System.currentTimeMillis()));
 
-                if (rTestAble != null && rTestAble.unableDeliver()) {
+                if (testAble != null && testAble.unableDeliver()) {
                     if (!isAlreadyKnowUnableDeliver(method.getReturnType())) {
                         unableDeliverObjectMap.put(objectId, returnObject);
                     }
@@ -371,8 +372,8 @@ public class TestImp extends Test {
         if (className.matches(regExp)) {
             try {
                 Class<?> clazz = Class.forName(className);
-                TestAbleClass rTestAble = clazz.getAnnotation(TestAbleClass.class);
-                if (rTestAble != null) {
+                TestAbleClass testAble = clazz.getAnnotation(TestAbleClass.class);
+                if (testAble != null) {
                     String sdkName = getClassTestAbleSdkName(clazz), name = clazz.getName();
                     classMap.put(generateId(sdkName, name), clazz);
                 }
@@ -382,33 +383,33 @@ public class TestImp extends Test {
     }
 
     private String getClassTestAbleSdkName(Class<?> clazz) {
-        TestAbleClass rTestAble = clazz.getAnnotation(TestAbleClass.class);
-        if (rTestAble != null) {
-            return rTestAble.sdk();
+        TestAbleClass testAble = clazz.getAnnotation(TestAbleClass.class);
+        if (testAble != null) {
+            return testAble.sdk();
         }
         return "";
     }
 
     private String getClassTestAbleComment(Class<?> clazz) {
-        TestAbleClass rTestAble = clazz.getAnnotation(TestAbleClass.class);
-        if (rTestAble != null) {
-            return rTestAble.comment();
+        TestAbleClass testAble = clazz.getAnnotation(TestAbleClass.class);
+        if (testAble != null) {
+            return testAble.comment();
         }
         return "";
     }
 
     private boolean getClassTestAbleAllMethodTestAble(Class<?> clazz) {
-        TestAbleClass rTestAble = clazz.getAnnotation(TestAbleClass.class);
-        if (rTestAble != null) {
-            return rTestAble.allMethodTestAble();
+        TestAbleClass testAble = clazz.getAnnotation(TestAbleClass.class);
+        if (testAble != null) {
+            return testAble.allMethodTestAble();
         }
         return false;
     }
 
     private String getFieldTestAbleComment(Field field) {
-        TestAble rTestAble = field.getAnnotation(TestAble.class);
-        if (rTestAble != null) {
-            return rTestAble.comment();
+        TestAble testAble = field.getAnnotation(TestAble.class);
+        if (testAble != null) {
+            return testAble.comment();
         }
         return "";
     }
@@ -428,16 +429,18 @@ public class TestImp extends Test {
 
             if (parameter.getType().isInterface()) {
                 Method[] methods = parameter.getType().getMethods();
-                MethodWrapper[] methodWrappers = new MethodWrapper[methods.length];
+                List<MethodWrapper> interfaceMethodWrappers = new ArrayList<>();
 
-                for (int j = 0; j < methods.length; j++) {
-                    Method method = methods[j];
-                    TestAble rTestAble = method.getAnnotation(TestAble.class);
-                    MethodWrapper methodWrapper = new MethodWrapper("", method.getName(), rTestAble == null ? "" : rTestAble.comment(), method.getReturnType().getName(), rTestAble != null && rTestAble.unableDeliver());
+                for (Method method : methods) {
+                    // Object 声明的方法不参与回调协议
+                    if (Object.class.equals(method.getDeclaringClass())) continue;
+
+                    TestAble testAble = method.getAnnotation(TestAble.class);
+                    MethodWrapper methodWrapper = new MethodWrapper("", method.getName(), testAble == null ? "" : testAble.comment(), method.getReturnType().getName(), testAble != null && testAble.unableDeliver());
                     methodWrapper.setParamWrappers(getParamWrappers(method.getParameters()));
-                    methodWrappers[j] = methodWrapper;
+                    interfaceMethodWrappers.add(methodWrapper);
                 }
-                paramWrappers[i].setInterfaceMethods(methodWrappers);
+                paramWrappers[i].setInterfaceMethods(interfaceMethodWrappers.toArray(new MethodWrapper[0]));
             }
 
         }
@@ -473,9 +476,9 @@ public class TestImp extends Test {
                     if (parameter != null) {
 
                         Class<?> paramClass = parameter.getType();
-                        TestAble rTestAble = parameter.getAnnotation(TestAble.class);
+                        TestAble testAble = parameter.getAnnotation(TestAble.class);
 
-                        if (rTestAble != null && rTestAble.unableDeliver()) {
+                        if (testAble != null && testAble.unableDeliver()) {
                             //TODO 后期如果有多种已知的不可传递的对象类型需要增加
                             if (isAlreadyKnowUnableDeliverContext(paramClass)) {
                                 objects[i] = getContext();
@@ -523,13 +526,16 @@ public class TestImp extends Test {
         DynamicType.Builder<?> builder = new ByteBuddy().subclass(Object.class).implement(paramClass);
 
         for (Method childMethod : paramClass.getMethods()) {
+            // Object 声明的方法（toString/hashCode/equals 等）不参与回调协议
+            if (Object.class.equals(childMethod.getDeclaringClass())) continue;
+
             boolean returnExist = false;
             String methodName = childMethod.getName();
 
             Class<?> returnType = childMethod.getReturnType();
             if (Void.TYPE.equals(returnType)) {
                 returnExist = true;
-                builder = builder.method(ElementMatchers.named(methodName)).intercept(FixedValue.originType());
+                builder = builder.method(ElementMatchers.named(methodName)).intercept(StubMethod.INSTANCE);
             } else {
                 String returnJson = returnJsons.get(methodName);
                 Object returnValue = null;
@@ -626,44 +632,47 @@ public class TestImp extends Test {
         private final Object target;
         private final long requestId;
         private final String methodId;
-        private final Map<String, Boolean> methodReturnMap = new ConcurrentHashMap<>();
+        private final Map<String, Boolean> methodReturnMap;
 
         public MyInvocationHandler(long requestId, String methodId, Object target, Map<String, Boolean> methodReturnMap) {
             this.target = target;
             this.requestId = requestId;
             this.methodId = methodId;
-            this.methodReturnMap.putAll(methodReturnMap);
+            this.methodReturnMap = methodReturnMap;
         }
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-            Log.w(TAG, "MyInvocationHandler method getName: " + method.getName());
-            boolean returnExist = Boolean.TRUE.equals(methodReturnMap.get(method.getName()));
-            Log.w(TAG, "MyInvocationHandler returnExist:" + returnExist);
+            // Object 声明的方法直接透传，避免 toString/hashCode/equals 触发回调协议
+            if (Object.class.equals(method.getDeclaringClass())) {
+                return method.invoke(target, args);
+            }
 
-            if (methodReturnMap.containsKey(method.getName())) {
-                Log.w(TAG, "MyInvocationHandler containsKey");
-                String callbackId = generateId(decrypt(methodId), method.getName(), String.valueOf(callbackIndex.incrementAndGet()));
+            Boolean returnExist = methodReturnMap.get(method.getName());
+            if (returnExist == null) {
+                return method.invoke(target, args);
+            }
 
-                for (TestCallBack rTestCallBack : getTestCallBacks())
-                    if (rTestCallBack != null)
-                        rTestCallBack.onBack(requestId, callbackId, method.getName(), args);
+            String callbackId = generateId(decrypt(methodId), method.getName(), String.valueOf(callbackIndex.incrementAndGet()));
 
-                if (!Void.TYPE.equals(method.getReturnType()) && !returnExist) {
-                    returnThreadMap.put(callbackId, Thread.currentThread());
-                    LockSupport.park();
-                    String returnString = returnValueMap.remove(callbackId);
-                    if (String.class.equals(method.getReturnType()))
-                        return returnString;
-                    else
-                        return gson.fromJson(returnString, method.getReturnType());
+            for (TestCallBack testCallBack : getTestCallBacks()) {
+                if (testCallBack != null) {
+                    testCallBack.onBack(requestId, callbackId, method.getName(), args);
                 }
             }
 
-            Log.w(TAG, "Before invoke method: " + method.getName());
-            Object result = method.invoke(target, args);
-            Log.w(TAG, "After invoke method: " + result);
-            return result;
+            if (!Void.TYPE.equals(method.getReturnType()) && !returnExist) {
+                returnThreadMap.put(callbackId, Thread.currentThread());
+                Log.w(TAG, "waiting for client callback return, callbackId:" + callbackId);
+                LockSupport.park();
+                String returnString = returnValueMap.remove(callbackId);
+                if (String.class.equals(method.getReturnType())) {
+                    return returnString;
+                }
+                return gson.fromJson(returnString, method.getReturnType());
+            }
+
+            return method.invoke(target, args);
         }
     }
 

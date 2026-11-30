@@ -12,7 +12,7 @@ import com.wjjm.vehicle.testcore.TestManager;
 
 public class MyService extends Service {
 
-    private TestManager rTestManager;
+    private TestManager testManager;
 
     public MyService() {
     }
@@ -20,7 +20,7 @@ public class MyService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        rTestManager = new TestManager(getBaseContext());
+        testManager = new TestManager(getBaseContext());
     }
 
     @Override
@@ -31,30 +31,30 @@ public class MyService extends Service {
     class MyBinder extends Binder implements TestInterface {
         @Override
         public void registerTestConnectListener(TestConnectListener listener) {
-            rTestManager.registerTestConnectListener(listener);
+            testManager.registerTestConnectListener(listener);
         }
 
         @Override
         public void unregisterTestConnectListener(TestConnectListener listener) {
-            rTestManager.unregisterTestConnectListener(listener);
+            testManager.unregisterTestConnectListener(listener);
         }
 
         public void startSocketServer(int port) {
-            rTestManager.startSocketServer(port);
+            testManager.startSocketServer(port);
         }
 
         public void stopSocketServer() {
-            rTestManager.stopSocketServer();
+            testManager.stopSocketServer();
         }
 
         @Override
         public void startSocketClient(String ip, int port) {
-            rTestManager.startSocketClient(ip, port);
+            testManager.startSocketClient(ip, port);
         }
 
         @Override
         public void stopSocketClient() {
-            rTestManager.stopSocketClient();
+            testManager.stopSocketClient();
         }
 
     }

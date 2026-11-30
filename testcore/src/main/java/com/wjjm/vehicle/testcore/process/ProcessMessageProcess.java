@@ -88,10 +88,10 @@ public class ProcessMessageProcess extends LockSupportProcess<String, MessageWra
         response = null;
     }
 
-    private MessageWrapper convertTestResponseToMessageWrapper(MessageWrapper request, TestResponse rTestResponse) {
-        if (rTestResponse != null) {
+    private MessageWrapper convertTestResponseToMessageWrapper(MessageWrapper request, TestResponse testResponse) {
+        if (testResponse != null) {
             MessageWrapper messageWrapper = new MessageWrapper(request.getId(), request.getType());
-            messageWrapper.setData(getPContext().getGson().toJson(rTestResponse));
+            messageWrapper.setData(getPContext().getGson().toJson(testResponse));
             return messageWrapper;
         }
         return null;

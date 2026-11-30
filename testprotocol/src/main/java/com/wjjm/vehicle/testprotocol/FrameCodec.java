@@ -7,8 +7,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * RTest 通讯线格式：4 字节大端长度前缀 + UTF-8 编码的 JSON 内容。
- * 任何语言的客户端按此格式收发即可与 Android 端 RTest 框架通讯。
+ * Test 通讯线格式：4 字节大端长度前缀 + UTF-8 编码的 JSON 内容。
+ * 任何语言的客户端按此格式收发即可与 Android 端 Test 框架通讯。
  */
 public final class FrameCodec {
 

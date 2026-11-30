@@ -4,7 +4,7 @@ import android.util.Log;
 
 public class LogManager {
 
-    private static String TAG = "RTest";
+    private static String TAG = "Test";
     private static final boolean log_able = true;
 
     public static void i(String msg) {

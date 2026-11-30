@@ -1,6 +1,6 @@
-# RTest
+# Test
 
-RTest is an Android SDK interface testing framework: a PC (or a client written in any language) connects to
+Test is an Android SDK interface testing framework: a PC (or a client written in any language) connects to
 an Android device over a Socket and remotely executes SDK classes and methods marked with annotations,
 inspects return values and receives interface callbacks — no extra testing code required.
 
@@ -87,7 +87,7 @@ Python client (`python/` directory):
 
 ```bash
 # Interactive command line (app as server, this machine as client)
-python RTestCommand.py
+python TestCommand.py
 > connect 6789
 > class              # get all testable classes
 > init <classId>     # get initialization methods of the class
@@ -96,7 +96,7 @@ python RTestCommand.py
 > execute <methodId> ""                # execute a method
 ```
 
-Or drive the full flow with callbacks as in `RTestExample.py`. Clients can be implemented in any language by following the protocol below.
+Or drive the full flow with callbacks as in `TestExample.py`. Clients can be implemented in any language by following the protocol below.
 
 ## Annotations
 
@@ -123,7 +123,7 @@ Marks testable methods, constructors, method parameters and fields.
 
 ## Communication Protocol
 
-Clients in any language can talk to the Android RTest framework by implementing this protocol.
+Clients in any language can talk to the Android Test framework by implementing this protocol.
 
 ### Wire format
 
@@ -188,9 +188,9 @@ EXECUTE_METHOD(methodId, [params...]) → return value
 
 The `python/` directory contains the reference implementation:
 
-- `RTest.py` — protocol and connection wrapper (client and server modes)
-- `RTestCommand.py` — interactive command-line tool
-- `RTestExample.py` — callback-driven full-flow example
+- `Test.py` — protocol and connection wrapper (client and server modes)
+- `TestCommand.py` — interactive command-line tool
+- `TestExample.py` — callback-driven full-flow example
 
 ## Build
 

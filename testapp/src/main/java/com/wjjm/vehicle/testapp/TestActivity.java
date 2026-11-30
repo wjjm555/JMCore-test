@@ -37,7 +37,7 @@ public class TestActivity extends AppCompatActivity {
 
     String TAG = getClass().getSimpleName();
 
-    Test rTest = new TestImp();
+    Test test = new TestImp();
 
     Gson gson = new Gson();
 
@@ -50,9 +50,9 @@ public class TestActivity extends AppCompatActivity {
 
         actuator = new Actuator.Builder().create();
 
-        rTest.loadDexFile(getPackageCodePath());
+        test.loadDexFile(getPackageCodePath());
 
-//        rTest.addTestCallBack((requestId, callbackId, args) -> {
+//        test.addTestCallBack((requestId, callbackId, args) -> {
 //            Log.w(TAG, "onBack requestId:" + requestId + " callbackId" + callbackId);
 //            Log.w(TAG, "onBack args:" + Arrays.toString(args));
 
@@ -63,7 +63,7 @@ public class TestActivity extends AppCompatActivity {
 //                } catch (InterruptedException e) {
 //                    throw new RuntimeException(e);
 //                }
-//                TestResponse response = rTest.invokeCallReturn(callbackId, "HAHAHAHA");
+//                TestResponse response = test.invokeCallReturn(callbackId, "HAHAHAHA");
 //                Log.w(TAG, "invokeCallReturn:" + response.getMsg());
 //            }).start();
 
@@ -76,13 +76,13 @@ public class TestActivity extends AppCompatActivity {
     String[] constructorIds = null, methodIds = null;
 
     public void onButton1Click(View view) {
-        TestResponse response = rTest.getAllTestableClassNames();
+        TestResponse response = test.getAllTestableClassNames();
         Log.w(TAG, "getAllTestableClassNames:" + response);
 
         List<ClassWrapper> classWrappers = (List<ClassWrapper>) response.getData();
         String classID = classWrappers.get(0).getId();
 
-        TestResponse response2 = rTest.getTestableClassAllConstructors(classID);
+        TestResponse response2 = test.getTestableClassAllConstructors(classID);
         Log.w(TAG, "getTestableClassAllConstructors:" + response2.getMsg());
 
         List<ConstructorWrapper> constructorWrappers = (List<ConstructorWrapper>) response2.getData();
@@ -94,7 +94,7 @@ public class TestActivity extends AppCompatActivity {
             constructorIds[i] = constructorWrapper.getId();
         }
 
-        TestResponse response3 = rTest.getTestableClassAllMethods(classID);
+        TestResponse response3 = test.getTestableClassAllMethods(classID);
         Log.w(TAG, "getTestableClassAllMethods:" + response3.getMsg());
 
         List<MethodWrapper> methodWrapperList = (List<MethodWrapper>) response3.getData();
@@ -106,56 +106,56 @@ public class TestActivity extends AppCompatActivity {
             methodIds[i] = methodWrapper.getId();
         }
 
-        TestResponse response4 = rTest.initClass(System.currentTimeMillis(), constructorIds[2], "[\"10010\",\"HAHA\"]");
+        TestResponse response4 = test.initClass(System.currentTimeMillis(), constructorIds[2], "[\"10010\",\"HAHA\"]");
         Log.w(TAG, "initClass:" + response4);
     }
 
     public void onButton2Click(View view) {
-        TestResponse response1 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[0], "");
+        TestResponse response1 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[0], "");
         Log.w(TAG, "invokeClassMethod:" + response1);
 
-        TestResponse response2 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[7], "");
+        TestResponse response2 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[7], "");
         Log.w(TAG, "invokeClassMethod:" + response2);
 
-        TestResponse response3 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[8], "");
+        TestResponse response3 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[8], "");
         Log.w(TAG, "invokeClassMethod:" + response3);
 
-        TestResponse response4 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[9], "[1]");
+        TestResponse response4 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[9], "[1]");
         Log.w(TAG, "invokeClassMethod:" + response4);
 
-        TestResponse response5 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[10], "[\"100\"]");
+        TestResponse response5 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[10], "[\"100\"]");
         Log.w(TAG, "invokeClassMethod:" + response5);
 
-        TestResponse response6 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[11], "[\"{\\\"data\\\":[111.0,222.0],\\\"id\\\":666,\\\"list\\\":[\\\"One\\\",\\\"Two\\\"],\\\"name\\\":\\\"CJM\\\"}\"]");
+        TestResponse response6 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[11], "[\"{\\\"data\\\":[111.0,222.0],\\\"id\\\":666,\\\"list\\\":[\\\"One\\\",\\\"Two\\\"],\\\"name\\\":\\\"CJM\\\"}\"]");
         Log.w(TAG, "invokeClassMethod:" + response6);
 
-        TestResponse response7 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[12], "[\"{\\\"onTest5\\\":\\\"CJM\\\",\\\"onTest4\\\":999}\"]");
+        TestResponse response7 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[12], "[\"{\\\"onTest5\\\":\\\"CJM\\\",\\\"onTest4\\\":999}\"]");
         Log.w(TAG, "invokeClassMethod:" + response7);
 
-        TestResponse response8 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[13], "[\"{\\\"onTest5\\\":\\\"CJM\\\",\\\"onTest4\\\":999}\"]");
+        TestResponse response8 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[13], "[\"{\\\"onTest5\\\":\\\"CJM\\\",\\\"onTest4\\\":999}\"]");
         Log.w(TAG, "invokeClassMethod:" + response8);
 
-        TestResponse response9 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[1], "[\"WAHAHAHA\",\"{\\\"onTest5\\\":\\\"CJM\\\",\\\"onTest4\\\":999}\"]");
+        TestResponse response9 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[1], "[\"WAHAHAHA\",\"{\\\"onTest5\\\":\\\"CJM\\\",\\\"onTest4\\\":999}\"]");
         Log.w(TAG, "invokeClassMethod:" + response9);
 
-        TestResponse response10 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[2], "[\"{\\\"onTest5\\\":\\\"CJM\\\",\\\"onTest4\\\":999}\",\"{\\\"id\\\":189}\"]");
+        TestResponse response10 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[2], "[\"{\\\"onTest5\\\":\\\"CJM\\\",\\\"onTest4\\\":999}\",\"{\\\"id\\\":189}\"]");
         Log.w(TAG, "invokeClassMethod:" + response10);
 
-        TestResponse response11 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[3], "");
+        TestResponse response11 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[3], "");
         Log.w(TAG, "invokeClassMethod:" + response11);
 
-        TestResponse response12 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[4], "");
+        TestResponse response12 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[4], "");
         Log.w(TAG, "invokeClassMethod:" + response12);
     }
 
     public void onButton3Click(View view) {
 
-        TestResponse response13 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[5], "");
+        TestResponse response13 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[5], "");
         Log.w(TAG, "invokeClassMethod:" + response13);
 
         String data = response13.getData().toString();
 
-        TestResponse response14 = rTest.invokeClassMethod(System.currentTimeMillis(), methodIds[6], "[\"" + data + "\"]");
+        TestResponse response14 = test.invokeClassMethod(System.currentTimeMillis(), methodIds[6], "[\"" + data + "\"]");
         Log.w(TAG, "invokeClassMethod:" + response14);
 
     }

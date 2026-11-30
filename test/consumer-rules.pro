@@ -1,4 +1,4 @@
-# RTest 注解在运行时通过 getAnnotation 反射读取，混淆时必须保留注解本身与注解用法
+# Test 注解在运行时通过 getAnnotation 反射读取，混淆时必须保留注解本身与注解用法
 
 -keep @interface com.wjjm.vehicle.test.annotation.TestAble { *; }
 -keep @interface com.wjjm.vehicle.test.annotation.TestAbleClass { *; }

@@ -1,4 +1,4 @@
-import RTest
+import Test
 import json
 
 classId = ''
@@ -7,7 +7,7 @@ methodId = ''
 callbackId = ''
 
 
-class RTestCallBackImp(RTest.RTestCallBack):
+class TestCallBackImp(Test.TestCallBack):
 
     def on_get_all_class_success(self, messageId, classList):
         print(f"on_get_all_class_success:{classList}")
@@ -16,7 +16,7 @@ class RTestCallBackImp(RTest.RTestCallBack):
             global classId
             classId = item.id
         # 获取这个类的所有可以测试的构造方法
-        rtest.get_testable_constructor_by_class(classId)
+        test.get_testable_constructor_by_class(classId)
 
     def on_get_class_constructor_success(self, messageId, constructorList):
         # print(f"on_get_class_constructor_success:{type(messageData)}")
@@ -31,8 +31,8 @@ class RTestCallBackImp(RTest.RTestCallBack):
 
         # data = []
         array = [1008600, "This is From Python"]
-        # rtest.execute_init(constructorId)
-        rtest.execute_init(constructorId, array)
+        # test.execute_init(constructorId)
+        test.execute_init(constructorId, array)
 
     def on_get_class_method_success(self, messageId, methodList):
         print(f"on_get_class_method_success:{methodList}")
@@ -44,8 +44,8 @@ class RTestCallBackImp(RTest.RTestCallBack):
 
         # child = {"onTest3": "This is onTest3 Result"}
         data = [""]
-        # rtest.execute_method(methodId)
-        rtest.execute_method(methodId, data)
+        # test.execute_method(methodId)
+        test.execute_method(methodId, data)
         # for index, item in enumerate(methodList):
         #     print(f'method:{index}:{item.name}')
         #     for paramItem in item.paramWrappers:
@@ -55,7 +55,7 @@ class RTestCallBackImp(RTest.RTestCallBack):
     def on_execute_init_success(self, messageId, objectId):
         print(f"on_execute_init_success:{objectId}")
         global classId
-        rtest.get_testable_methods_by_class(classId)
+        test.get_testable_methods_by_class(classId)
 
     def on_execute_method_success(self, messageId, messageData):
         print(f"on_execute_method_success:{messageData},{type(messageData)}")
@@ -76,21 +76,21 @@ def connect_callback(address, connected):
     print(f"Connect Result:{address}:{connected}")
 
 
-rtest = RTest.RTestManager(connect_callback, 6789, '192.168.0.4')
+test = Test.TestManager(connect_callback, 6789, '192.168.0.4')
 
-rtest.set_rtest_callback(RTestCallBackImp())
+test.set_test_callback(TestCallBackImp())
 
 # 连接到服务器
-rtest.connect()
+test.connect()
 # 获取所有可以测试的类
-rtest.get_all_testable_class()
+test.get_all_testable_class()
 
 # 等待一段时间以观察接收的消息
 input("Press Enter to disconnect...\n")
 
-msgId = rtest.execute_callback_return(callbackId, 10)
+msgId = test.execute_callback_return(callbackId, 10)
 # print(f"execute_callback_return:{msgId}")
 # 等待一段时间以观察接收的消息
 input("Press Enter to disconnect...\n")
 # 断开连接
-rtest.disconnect()
+test.disconnect()

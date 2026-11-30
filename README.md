@@ -1,6 +1,6 @@
-# RTest
+# Test
 
-RTest 是一个 Android SDK 接口测试框架：PC 端（或任何语言的客户端）通过 Socket 连接 Android 设备，
+Test 是一个 Android SDK 接口测试框架：PC 端（或任何语言的客户端）通过 Socket 连接 Android 设备，
 远程执行设备内被注解标记的 SDK 类与方法，查看返回值、接收接口回调，无需为测试编写任何额外代码。
 
 - `test` — 注解库（`JMCore-test`）：`@TestAbleClass` / `@TestAble`
@@ -86,7 +86,7 @@ Python 客户端（`python/` 目录）：
 
 ```bash
 # 交互式命令行（App 作为服务端，本机作为客户端）
-python RTestCommand.py
+python TestCommand.py
 > connect 6789
 > class              # 获取所有可测试的类
 > init <classId>     # 获取类的初始化方法
@@ -95,7 +95,7 @@ python RTestCommand.py
 > execute <methodId> ""                # 执行方法
 ```
 
-或参考 `RTestExample.py` 以回调方式驱动完整流程。任何语言都可以按下方协议实现客户端。
+或参考 `TestExample.py` 以回调方式驱动完整流程。任何语言都可以按下方协议实现客户端。
 
 ## 注解说明
 
@@ -122,7 +122,7 @@ python RTestCommand.py
 
 ## 通讯协议
 
-任何语言的客户端实现以下协议即可与 Android 端 RTest 框架通讯。
+任何语言的客户端实现以下协议即可与 Android 端 Test 框架通讯。
 
 ### 线格式
 
@@ -186,9 +186,9 @@ EXECUTE_METHOD(methodId, [参数...]) → 返回值
 
 `python/` 目录为参考实现：
 
-- `RTest.py` — 协议与连接封装（客户端/服务端两种模式）
-- `RTestCommand.py` — 交互式命令行工具
-- `RTestExample.py` — 回调驱动的完整流程示例
+- `Test.py` — 协议与连接封装（客户端/服务端两种模式）
+- `TestCommand.py` — 交互式命令行工具
+- `TestExample.py` — 回调驱动的完整流程示例
 
 ## 构建
 

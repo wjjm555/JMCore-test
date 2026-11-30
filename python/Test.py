@@ -51,7 +51,7 @@ class ConstructorWrapper():
         self.paramWrappers = [ParamWrapper(**(param_data or {})) for param_data in (paramWrappers or [])]
 
 
-class RTestCallBack(ABC):
+class TestCallBack(ABC):
     @abstractmethod
     def on_get_all_class_success(self, messageId: str, classList: list[ClassWrapper]):
         pass
@@ -104,7 +104,7 @@ class MessageResponseID(Enum):
     Unknown = -10000
 
 
-class _RTestSocketBase(ABC):
+class _TestSocketBase(ABC):
 
     def __init__(self, host, port, connect_callback):
         self.host = host
@@ -179,7 +179,7 @@ class _RTestSocketBase(ABC):
                 break
 
 
-class _RTestSocketClient(_RTestSocketBase):
+class _TestSocketClient(_TestSocketBase):
 
     def __init__(self, host, port, connect_callback):
         super().__init__(host, port, connect_callback)
@@ -218,7 +218,7 @@ class _RTestSocketClient(_RTestSocketBase):
         self.sockets.clear()
 
 
-class _RTestSocketServer(_RTestSocketBase):
+class _TestSocketServer(_TestSocketBase):
 
     def __init__(self, host, port, connect_callback):
         super().__init__(host, port, connect_callback)
@@ -299,14 +299,14 @@ class _MessageResponse():
         self.data = data
 
 
-class RTestManager():
+class TestManager():
 
     def __init__(self, callback, port, host=None):
         if (host):
-            self.rtest_socket = _RTestSocketClient(host, port, callback)
+            self.test_socket = _TestSocketClient(host, port, callback)
         else:
-            self.rtest_socket = _RTestSocketServer(self.get_local_ip(), port, callback)
-        self.rtest_socket.set_message_callback(self._on_message_back)
+            self.test_socket = _TestSocketServer(self.get_local_ip(), port, callback)
+        self.test_socket.set_message_callback(self._on_message_back)
 
     def get_local_ip(self):
         """获取本机局域网 IP（推荐）"""
@@ -322,8 +322,8 @@ class RTestManager():
             print(f"Local Ip {local_ip}")
         return local_ip
 
-    def set_rtest_callback(self, callback: RTestCallBack):
-        self.rtestCallback = callback
+    def set_test_callback(self, callback: TestCallBack):
+        self.testCallback = callback
 
     def _dict_to_obj(self, data: Dict[str, Any], cls):
         if cls == List[MethodWrapper]:
@@ -335,63 +335,63 @@ class RTestManager():
     def _on_message_back(self, address, message):
         message = _MessageWrapper(**json.loads(message))
         response = _MessageResponse(**json.loads(message.data))
-        if (self.rtestCallback):
+        if (self.testCallback):
             if response.code == MessageResponseID.Success.value:
                 messageType = message.type
                 if messageType == MessageRequestID.GET_ALL_CLASS.value:
-                    self.rtestCallback.on_get_all_class_success(message.id, [ClassWrapper(**data) for data in response.data])
+                    self.testCallback.on_get_all_class_success(message.id, [ClassWrapper(**data) for data in response.data])
                 elif messageType == MessageRequestID.GET_CLASS_CONSTRUCTOR.value:
-                    self.rtestCallback.on_get_class_constructor_success(message.id, [ConstructorWrapper(**data) for data in response.data])
+                    self.testCallback.on_get_class_constructor_success(message.id, [ConstructorWrapper(**data) for data in response.data])
                 elif messageType == MessageRequestID.GET_CLASS_METHOD.value:
-                    self.rtestCallback.on_get_class_method_success(message.id, [MethodWrapper(**data) for data in response.data])
+                    self.testCallback.on_get_class_method_success(message.id, [MethodWrapper(**data) for data in response.data])
                 elif messageType == MessageRequestID.EXECUTE_INIT.value:
-                    self.rtestCallback.on_execute_init_success(message.id, response.data)
+                    self.testCallback.on_execute_init_success(message.id, response.data)
                 elif messageType == MessageRequestID.EXECUTE_METHOD.value:
-                    self.rtestCallback.on_execute_method_success(message.id, response.data)
+                    self.testCallback.on_execute_method_success(message.id, response.data)
                 elif messageType == MessageRequestID.CALLBACK.value:
-                    self.rtestCallback.on_callback_success(message.id, response.data['id'], response.data['name'], json.loads(response.data['data']))
+                    self.testCallback.on_callback_success(message.id, response.data['id'], response.data['name'], json.loads(response.data['data']))
                 elif messageType == MessageRequestID.CALLBACK_RETURN.value:
-                    self.rtestCallback.on_callback_return_success(message.id, response.data)
+                    self.testCallback.on_callback_return_success(message.id, response.data)
             else:
-                self.rtestCallback.on_message_error(message.id, response.code, response.msg)
+                self.testCallback.on_message_error(message.id, response.code, response.msg)
 
     def connect(self):
-        self.rtest_socket.connect()
+        self.test_socket.connect()
 
     def disconnect(self):
-        self.rtest_socket.disconnect()
+        self.test_socket.disconnect()
 
     def get_all_testable_class(self):
         message = _MessageWrapper(MessageRequestID.GET_ALL_CLASS.value)
-        self.rtest_socket.send_message(json.dumps(message.__dict__))
+        self.test_socket.send_message(json.dumps(message.__dict__))
         return message.id
 
     def get_testable_constructor_by_class(self, classId: str):
         message = _MessageWrapper(MessageRequestID.GET_CLASS_CONSTRUCTOR.value)
         message.set_data(json.dumps(_MessageChildWrapper(classId).__dict__))
-        self.rtest_socket.send_message(json.dumps(message.__dict__))
+        self.test_socket.send_message(json.dumps(message.__dict__))
         return message.id
 
     def get_testable_methods_by_class(self, classId: str):
         message = _MessageWrapper(MessageRequestID.GET_CLASS_METHOD.value)
         message.set_data(json.dumps(_MessageChildWrapper(classId).__dict__))
-        self.rtest_socket.send_message(json.dumps(message.__dict__))
+        self.test_socket.send_message(json.dumps(message.__dict__))
         return message.id
 
     def execute_init(self, constructorId: str, data: list = []):
         message = _MessageWrapper(MessageRequestID.EXECUTE_INIT.value)
         message.set_data(json.dumps(_MessageChildWrapper(constructorId, json.dumps(data)).__dict__))
-        self.rtest_socket.send_message(json.dumps(message.__dict__))
+        self.test_socket.send_message(json.dumps(message.__dict__))
         return message.id
 
     def execute_method(self, methodId: str, data: list = []):
         message = _MessageWrapper(MessageRequestID.EXECUTE_METHOD.value)
         message.set_data(json.dumps(_MessageChildWrapper(methodId, json.dumps(data)).__dict__))
-        self.rtest_socket.send_message(json.dumps(message.__dict__))
+        self.test_socket.send_message(json.dumps(message.__dict__))
         return message.id
 
     def execute_callback_return(self, callbackId: str, data: str = ""):
         message = _MessageWrapper(MessageRequestID.CALLBACK_RETURN.value)
         message.set_data(json.dumps(_MessageChildWrapper(callbackId, data).__dict__))
-        self.rtest_socket.send_message(json.dumps(message.__dict__))
+        self.test_socket.send_message(json.dumps(message.__dict__))
         return message.id
