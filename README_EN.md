@@ -14,11 +14,11 @@ inspects return values and receives interface callbacks — no extra testing cod
 
 ```groovy
 // Annotation library (marks testable classes and methods)
-implementation 'com.github.wjjm555:JMCore-test:1.0.0'
+implementation 'com.github.wjjm555:JMCore-test:1.0.1'
 // Communication protocol (for custom clients or custom UI)
-implementation 'com.github.wjjm555:JMCore-test-protocol:1.0.0'
+implementation 'com.github.wjjm555:JMCore-test-protocol:1.0.1'
 // Framework core (start the test service in your app)
-implementation 'com.github.wjjm555:JMCore-test-core:1.0.0'
+implementation 'com.github.wjjm555:JMCore-test-core:1.0.1'
 ```
 
 `JMCore-test-core` depends on [JMCore-process](https://github.com/wjjm555/JMCore-process) (process framework), resolved transitively via JitPack.

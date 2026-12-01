@@ -13,11 +13,11 @@ Test 是一个 Android SDK 接口测试框架：PC 端（或任何语言的客�
 
 ```groovy
 // 注解库（标记可测试的类与方法）
-implementation 'com.github.wjjm555:JMCore-test:1.0.0'
+implementation 'com.github.wjjm555:JMCore-test:1.0.1'
 // 通讯协议（自定义客户端或自定义 UI 时使用）
-implementation 'com.github.wjjm555:JMCore-test-protocol:1.0.0'
+implementation 'com.github.wjjm555:JMCore-test-protocol:1.0.1'
 // 框架核心（引用后即可在 App 中启动测试服务）
-implementation 'com.github.wjjm555:JMCore-test-core:1.0.0'
+implementation 'com.github.wjjm555:JMCore-test-core:1.0.1'
 ```
 
 `JMCore-test-core` 依赖 [JMCore-process](https://github.com/wjjm555/JMCore-process)（进程框架），由 JitPack 自动传递。
