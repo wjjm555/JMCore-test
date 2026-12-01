@@ -23,6 +23,17 @@ public abstract class Test {
 
     public abstract void loadDexFile(String packageCodePath);
 
+    /**
+     * 运行时动态注册可测试类，无需 @TestAbleClass 注解。
+     * 已注解类沿用注解中的 sdk/comment/初始化方法定义；未注解类以传入的 sdk 为准，
+     * 全部 public 构造方法均可作为初始化方法，全部声明方法均可测试。
+     */
+    public abstract void addTestableClass(Class<?> clazz);
+
+    public abstract void addTestableClass(String sdk, Class<?> clazz);
+
+    public abstract void addTestableClass(String sdk, String comment, Class<?> clazz);
+
     public abstract TestResponse getAllTestableClassNames();
 
     public abstract TestResponse getTestableClassAllMethods(String classId);

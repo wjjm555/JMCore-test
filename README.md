@@ -78,6 +78,17 @@ testManager.startSocketServer(6789);                 // 作为服务端等待客
 testManager.startSocketClient("192.168.1.2", 6789);  // 作为客户端主动连接
 ```
 
+没有 `@TestAbleClass` 注解的类也可以在运行时动态注册到测试环境：
+
+```java
+// 未注解类：全部 public 构造方法均可作为初始化方法，全部声明方法均可测试
+testManager.addTestableClass("DemoSDK", MyClass.class);
+testManager.addTestableClass("DemoSDK", "comment", MyClass.class); // 可附带注释
+
+// 已注解类：沿用注解中的 sdk/comment/初始化方法定义（注解优先）
+testManager.addTestableClass(AnnotatedClass.class);
+```
+
 也可以直接安装 `testapp` 的 APK（GitHub Release 提供），App 内即可切换服务端/客户端模式。
 
 ### 3. 客户端连接执行
@@ -102,6 +113,10 @@ python TestCommand.py
 ### @TestAbleClass
 
 标注可测试的类。`sdk` 为必填项（SDK 名称，客户端按它筛选类）。
+
+`@TestAbleClass` 不是必须的：通过 `addTestableClass(...)` 运行时注册的类同样可测试。
+未注解类的全部 public 构造方法均作为初始化方法、全部声明方法可测试；
+已注解类动态注册时以注解定义为准（注解优先）。
 
 | 属性 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

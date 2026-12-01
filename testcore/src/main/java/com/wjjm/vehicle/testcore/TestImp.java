@@ -31,6 +31,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.Proxy;
 import java.math.BigInteger;
@@ -56,6 +57,9 @@ public class TestImp extends Test {
     private String TAG = getClass().getSimpleName();
 
     private final Map<String, Class<?>> classMap = new ConcurrentHashMap<>();
+
+    // 运行时动态注册的类（无 @TestAbleClass 注解）的元数据；注解存在时以注解为准
+    private final Map<Class<?>, DynamicClassInfo> dynamicClassMap = new ConcurrentHashMap<>();
 
     private final Map<String, Method> methodMap = new ConcurrentHashMap<>();
 
@@ -108,6 +112,35 @@ public class TestImp extends Test {
         }
     }
 
+    private static class DynamicClassInfo {
+        final String sdk;
+        final String comment;
+
+        DynamicClassInfo(String sdk, String comment) {
+            this.sdk = sdk;
+            this.comment = comment;
+        }
+    }
+
+    @Override
+    public void addTestableClass(Class<?> clazz) {
+        addTestableClass(null, null, clazz);
+    }
+
+    @Override
+    public void addTestableClass(String sdk, Class<?> clazz) {
+        addTestableClass(sdk, null, clazz);
+    }
+
+    @Override
+    public void addTestableClass(String sdk, String comment, Class<?> clazz) {
+        if (clazz == null) return;
+        dynamicClassMap.put(clazz, new DynamicClassInfo(sdk, comment));
+        // 同一类只保留一个 classId：重复注册或更换 sdk 时先清掉旧记录
+        classMap.entrySet().removeIf(entry -> clazz.equals(entry.getValue()));
+        classMap.put(generateId(getClassTestAbleSdkName(clazz), clazz.getName()), clazz);
+    }
+
     @Override
     public TestResponse getAllTestableClassNames() {
         if (classMap.isEmpty()) {
@@ -150,16 +183,18 @@ public class TestImp extends Test {
                 }
             }
 
+            boolean dynamic = dynamicClassMap.containsKey(clazz);
             Constructor<?>[] constructors = clazz.getDeclaredConstructors();
             for (int i = 0; i < constructors.length; ++i) {
                 Constructor<?> constructor = constructors[i];
                 TestAble testAble = constructor.getAnnotation(TestAble.class);
-                if (testAble != null && testAble.initialization()) {
+                // 动态注册的类：所有 public 构造方法均可作为初始化方法，无需注解
+                if ((dynamic && Modifier.isPublic(constructor.getModifiers())) || (testAble != null && testAble.initialization())) {
                     String constructorId = generateId(decrypt(classId), constructor.getName(), String.valueOf(i));
                     constructorMap.put(constructorId, constructor);
                     methodClassAssociationMap.put(constructorId, classId);
 
-                    ConstructorWrapper constructorWrapper = new ConstructorWrapper(constructorId, constructor.getName(), testAble.comment());
+                    ConstructorWrapper constructorWrapper = new ConstructorWrapper(constructorId, constructor.getName(), testAble == null ? "" : testAble.comment());
                     constructorWrapper.setParamWrappers(getParamWrappers(constructor.getParameters()));
                     constructorWrappers.add(constructorWrapper);
                 }
@@ -389,7 +424,8 @@ public class TestImp extends Test {
         if (testAble != null) {
             return testAble.sdk();
         }
-        return "";
+        DynamicClassInfo dynamicClassInfo = dynamicClassMap.get(clazz);
+        return dynamicClassInfo == null || dynamicClassInfo.sdk == null ? "" : dynamicClassInfo.sdk;
     }
 
     private String getClassTestAbleComment(Class<?> clazz) {
@@ -397,7 +433,8 @@ public class TestImp extends Test {
         if (testAble != null) {
             return testAble.comment();
         }
-        return "";
+        DynamicClassInfo dynamicClassInfo = dynamicClassMap.get(clazz);
+        return dynamicClassInfo == null || dynamicClassInfo.comment == null ? "" : dynamicClassInfo.comment;
     }
 
     private boolean getClassTestAbleAllMethodTestAble(Class<?> clazz) {
@@ -405,7 +442,8 @@ public class TestImp extends Test {
         if (testAble != null) {
             return testAble.allMethodTestAble();
         }
-        return false;
+        // 动态注册的类全部声明方法均可测试
+        return dynamicClassMap.containsKey(clazz);
     }
 
     private String getFieldTestAbleComment(Field field) {

@@ -54,6 +54,21 @@ public class TestManager implements TestInterface {
     }
 
     @Override
+    public void addTestableClass(Class<?> clazz) {
+        testContext.getTest().addTestableClass(clazz);
+    }
+
+    @Override
+    public void addTestableClass(String sdk, Class<?> clazz) {
+        testContext.getTest().addTestableClass(sdk, clazz);
+    }
+
+    @Override
+    public void addTestableClass(String sdk, String comment, Class<?> clazz) {
+        testContext.getTest().addTestableClass(sdk, comment, clazz);
+    }
+
+    @Override
     public void startSocketServer(int port) {
         this.port = port;
         if (myThread == null) {

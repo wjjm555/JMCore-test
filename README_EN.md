@@ -79,6 +79,17 @@ testManager.startSocketServer(6789);                 // act as server, wait for 
 testManager.startSocketClient("192.168.1.2", 6789);  // act as client, connect to a server
 ```
 
+Classes without `@TestAbleClass` can also be registered into the test environment at runtime:
+
+```java
+// Un-annotated class: all public constructors are initialization methods, all declared methods are testable
+testManager.addTestableClass("DemoSDK", MyClass.class);
+testManager.addTestableClass("DemoSDK", "comment", MyClass.class); // with a comment
+
+// Annotated class: the annotation's sdk/comment/initialization definitions are used (annotation wins)
+testManager.addTestableClass(AnnotatedClass.class);
+```
+
 Alternatively install the `testapp` APK (attached to GitHub Releases); the app can switch between server/client modes.
 
 ### 3. Connect and execute from a client
@@ -103,6 +114,10 @@ Or drive the full flow with callbacks as in `TestExample.py`. Clients can be imp
 ### @TestAbleClass
 
 Marks a testable class. `sdk` is required (SDK name, used by clients to filter classes).
+
+`@TestAbleClass` is optional: classes registered at runtime with `addTestableClass(...)` are testable as well.
+For un-annotated classes all public constructors become initialization methods and all declared methods
+are testable; for annotated classes the annotation definition wins.
 
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |

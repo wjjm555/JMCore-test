@@ -424,6 +424,38 @@ class CoverageRunner:
             mid, r = self.exec_and_wait(am_echo.id, [json.dumps("hi")])
             self.check("allMethodTestAble echo", r is not None and r[0] == 'exec' and r[1] == "hi", str(r))
 
+        # ---------- 动态注册类（无 @TestAbleClass 注解，App 启动时 addTestableClass 注册） ----------
+        dynamic = self.find_class(class_list, "DemoDynamicSDK")
+        self.check("dynamic class DemoDynamicSDK found", dynamic is not None)
+        if dynamic:
+            mid = self.manager.get_testable_constructor_by_class(dynamic.id)
+            r = self.cb.wait_response(mid)
+            dyn_ctors = r[1] if r and r[0] == 'constructor' else []
+            self.check("dynamic constructors (2 public)", len(dyn_ctors) == 2, f"{len(dyn_ctors)} constructors")
+            dyn_ctor_0 = self.find_constructor(dyn_ctors, param_count=0)
+            dyn_ctor_2 = self.find_constructor(dyn_ctors, param_count=2)
+            self.check("dynamic no-arg + (int,String) constructors",
+                       dyn_ctor_0 is not None and dyn_ctor_2 is not None)
+            if dyn_ctor_2:
+                mid = self.manager.execute_init(dyn_ctor_2.id, ["42", json.dumps("dyn")])
+                r = self.cb.wait_response(mid)
+                self.check("dynamic init by (int,String)", r is not None and r[0] == 'init' and r[1] == dynamic.id, str(r))
+
+            mid = self.manager.get_testable_methods_by_class(dynamic.id)
+            r = self.cb.wait_response(mid)
+            dyn_methods = r[1] if r and r[0] == 'method' else []
+            self.check("dynamic methods (2)", len(dyn_methods) == 2, f"{len(dyn_methods)} methods")
+            dyn_test1 = self.find_method(dyn_methods, "dynamicTest1", param_count=1)[0] \
+                if self.find_method(dyn_methods, "dynamicTest1") else None
+            dyn_test2 = self.find_method(dyn_methods, "dynamicTest2", param_count=2)[0] \
+                if self.find_method(dyn_methods, "dynamicTest2") else None
+            if dyn_test1:
+                mid, r = self.exec_and_wait(dyn_test1.id, [json.dumps("hi")])
+                self.check("dynamic dynamicTest1", r is not None and r[0] == 'exec' and r[1] == "hi-DYNAMIC", str(r))
+            if dyn_test2:
+                mid, r = self.exec_and_wait(dyn_test2.id, ["6", "7"])
+                self.check("dynamic dynamicTest2", r is not None and r[0] == 'exec' and r[1] == 42, str(r))
+
         # ---------- 错误路径 ----------
         mid = self.manager.get_testable_methods_by_class("nonexistent-class")
         r = self.cb.wait_response(mid)
